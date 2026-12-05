@@ -1,0 +1,339 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MY PRINTER</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#eef4fc;
+ color:#172b4d;
+}
+header{
+ background:#1264c5;
+ color:white;
+ padding:23px 15px;
+ text-align:center;
+}
+header h1{margin:0;font-size:28px}
+header p{margin:7px 0 0;font-size:13px}
+main{max-width:520px;margin:22px auto;padding:12px}
+.card{
+ background:white;
+ padding:20px;
+ border-radius:16px;
+ margin-bottom:17px;
+ box-shadow:0 3px 15px #00000010;
+}
+.card h3{margin-top:0}
+.status{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+}
+.badge{
+ padding:7px 13px;
+ border-radius:20px;
+ background:#fff0d8;
+ color:#a15e00;
+ font-size:12px;
+ font-weight:bold;
+}
+.badge.online{background:#d9f8e5;color:#08783b}
+label{
+ display:block;
+ margin:17px 0 8px;
+ font-weight:bold;
+ font-size:14px;
+}
+input,select{
+ width:100%;
+ padding:13px;
+ border:1px solid #d1dbea;
+ border-radius:9px;
+ background:white;
+ font-size:15px;
+}
+.upload{
+ border:2px dashed #8bb7ee;
+ background:#f5f9ff;
+ padding:23px 10px;
+ text-align:center;
+ border-radius:12px;
+}
+.upload span{font-size:34px}
+button{
+ width:100%;
+ padding:15px;
+ border:0;
+ border-radius:10px;
+ background:#1264c5;
+ color:white;
+ font-weight:bold;
+ font-size:15px;
+ margin-top:15px;
+ cursor:pointer;
+}
+button:disabled{opacity:.5}
+.secondary{
+ background:#eaf2ff;
+ color:#1264c5;
+}
+#preview{
+ width:100%;
+ max-height:300px;
+ object-fit:contain;
+ margin-top:15px;
+ display:none;
+ border-radius:8px;
+}
+#message{
+ display:none;
+ padding:12px;
+ margin-top:15px;
+ border-radius:9px;
+ background:#edf4ff;
+ font-size:13px;
+ line-height:1.6;
+}
+.small{
+ font-size:12px;
+ color:#6b7d95;
+ line-height:1.6;
+}
+footer{
+ text-align:center;
+ padding:20px;
+ color:#718096;
+ font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h1>MY PRINTER</h1>
+ <p>Upload • Preview • Confirm • Print</p>
+</header>
+
+<main>
+
+<div class="card">
+ <div class="status">
+  <strong>🖨 EPSON L360 Series</strong>
+  <span class="badge" id="printerStatus">NOT CONNECTED</span>
+ </div>
+ <p class="small" id="printerInfo">
+  Printer server से कनेक्शन की प्रतीक्षा है।
+ </p>
+ <button class="secondary" onclick="checkPrinter()">
+  CHECK PRINTER STATUS
+ </button>
+</div>
+
+<div class="card">
+ <h3>📁 Upload Your Document</h3>
+
+ <label>Photo या PDF चुनें</label>
+
+ <div class="upload">
+  <span>📄</span>
+  <p><b>अपनी फाइल चुनें</b></p>
+  <input type="file" id="file"
+   accept=".pdf,.jpg,.jpeg,.png">
+ </div>
+
+ <img id="preview" alt="File preview">
+
+ <p id="fileInfo" class="small">
+  PDF, JPG और PNG सपोर्टेड हैं। अधिकतम 15 MB।
+ </p>
+
+ <label>Print Colour</label>
+ <select id="colour">
+  <option value="color">Colour</option>
+  <option value="monochrome">Black & White</option>
+ </select>
+
+ <label>Number of Copies</label>
+ <select id="copies">
+  <option value="1">1 Copy</option>
+  <option value="2">2 Copies</option>
+  <option value="3">3 Copies</option>
+  <option value="4">4 Copies</option>
+  <option value="5">5 Copies</option>
+ </select>
+
+ <label>Print PIN</label>
+ <input id="pin" type="password"
+  placeholder="अपना PIN डालें">
+
+ <button id="printBtn" onclick="confirmPrint()">
+  CONFIRM & PRINT
+ </button>
+
+ <div id="message"></div>
+</div>
+
+<div class="card">
+ <h3>📋 Print Information</h3>
+ <p class="small">
+  1. अपनी PDF या Photo चुनें।<br>
+  2. Colour या Black & White चुनें।<br>
+  3. Copies चुनें।<br>
+  4. Print PIN डालें।<br>
+  5. Confirm & Print दबाएँ।
+ </p>
+</div>
+
+</main>
+
+<footer>
+ MY PRINTER © 2026
+ <br>EPSON L360 PRINTING SYSTEM
+</footer>
+
+<script>
+
+// बाद में यहाँ सुरक्षित HTTPS Print Server का URL जोड़ेंगे।
+const API_URL = "";
+
+const fileInput = document.getElementById("file");
+const preview = document.getElementById("preview");
+const message = document.getElementById("message");
+
+let selectedFile = null;
+let previewURL = null;
+
+fileInput.addEventListener("change",function(){
+
+ const f=this.files[0];
+
+ if(!f)return;
+
+ const allowed=[
+  "application/pdf",
+  "image/jpeg",
+  "image/png"
+ ];
+
+ if(!allowed.includes(f.type)){
+  alert("केवल PDF, JPG और PNG चुनें");
+  this.value="";
+  return;
+ }
+
+ if(f.size>15*1024*1024){
+  alert("फाइल 15 MB से बड़ी है");
+  this.value="";
+  return;
+ }
+
+ selectedFile=f;
+
+ if(previewURL)URL.revokeObjectURL(previewURL);
+
+ previewURL=URL.createObjectURL(f);
+
+ if(f.type.startsWith("image/")){
+  preview.src=previewURL;
+  preview.style.display="block";
+ }else{
+  preview.style.display="none";
+ }
+
+ document.getElementById("fileInfo").textContent=
+  "Selected: "+f.name+
+  " ("+(f.size/1024/1024).toFixed(2)+" MB)";
+});
+
+function showMessage(text){
+ message.style.display="block";
+ message.textContent=text;
+}
+
+async function checkPrinter(){
+
+ const status=document.getElementById("printerStatus");
+ const info=document.getElementById("printerInfo");
+
+ if(!API_URL){
+  status.textContent="NOT CONNECTED";
+  status.className="badge";
+  info.textContent=
+   "Windows Print Server अभी वेबसाइट से कनेक्ट नहीं है।";
+  return;
+ }
+
+ try{
+  const r=await fetch(API_URL+"/api/status");
+  const d=await r.json();
+
+  status.textContent=d.online?"ON":"OFF";
+  status.className="badge "+(d.online?"online":"");
+  info.textContent=d.message;
+ }catch(e){
+  status.textContent="OFFLINE";
+  status.className="badge";
+  info.textContent="Print Server से संपर्क नहीं हो रहा।";
+ }
+}
+
+async function confirmPrint(){
+
+ if(!selectedFile){
+  alert("पहले Photo या PDF चुनें");
+  return;
+ }
+
+ if(!document.getElementById("pin").value){
+  alert("Print PIN डालें");
+  return;
+ }
+
+ if(!API_URL){
+  showMessage(
+   "आपकी फाइल वेबसाइट में चुन ली गई है। लेकिन Windows Print Server अभी कनेक्ट नहीं है। इसलिए अभी वास्तविक प्रिंट नहीं भेजा गया।"
+  );
+  return;
+ }
+
+ const data=new FormData();
+
+ data.append("file",selectedFile);
+ data.append("colour",document.getElementById("colour").value);
+ data.append("copies",document.getElementById("copies").value);
+ data.append("pin",document.getElementById("pin").value);
+
+ const btn=document.getElementById("printBtn");
+ btn.disabled=true;
+ btn.textContent="PLEASE WAIT...";
+
+ try{
+  const r=await fetch(API_URL+"/api/print",{
+   method:"POST",
+   body:data
+  });
+
+  const d=await r.json();
+  showMessage(d.message);
+
+ }catch(e){
+  showMessage("Print Server कनेक्शन नहीं हुआ।");
+ }finally{
+  btn.disabled=false;
+  btn.textContent="CONFIRM & PRINT";
+ }
+}
+
+checkPrinter();
+
+</script>
+</body>
+</html>
